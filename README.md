@@ -101,6 +101,55 @@ führt ihn in ihrem Master-Layout aus. Windows sieht diese Tasten dann nicht. Oh
   von Win nicht das Startmenü aufgeht.
 - Log: `~/.cache/agent-tile/keys.log`.
 
+## Win+A: warum ein eigener Tasten-Helfer
+
+Unter Hyprland ist Super+A eine Zeile in `agents.lua`. Unter Windows war genau diese Taste das größte Hindernis.
+
+**Das Problem**
+
+- **Windows belegt Win+A selbst**: Explorer hält die Taste für die Schnellen Einstellungen (Quick Settings).
+  `RegisterHotKey`, und damit auch Electrons `globalShortcut`, bekommt eine Kombination nicht, die schon vergeben ist.
+- **Auch sonst sind fast alle Win-Tasten vergeben**: Win+Pfeile (Andocken), Win+D (Desktop), Win+. (Emoji),
+  Win+Strg+Pfeile (virtuelle Desktops), Win+Strg+Return (Sprachausgabe) … Die Hyprland-Belegung ließe sich
+  per Hotkey kaum nachbauen.
+- **Bildschirmfüllende Spiele unterdrücken Shell-Hotkeys**, siehe ktcModes. Ein Hook sieht die Tasten trotzdem.
+
+**Die Lösung** (`keys/agent-keys.pyw`)
+
+1. Ein **`WH_KEYBOARD_LL`-Hook** sieht jede Taste, bevor Explorer sie bekommt.
+2. **Win+A wird geschluckt** (der Hook gibt 1 zurück), Windows öffnet also keine Schnellen Einstellungen.
+   Die anderen Fenstertasten werden nur geschluckt, wenn agent-tile vorne ist. Sonst macht Windows das Übliche.
+3. **Kein Startmenü beim Loslassen**: Windows öffnet das Startmenü, wenn Win ohne andere Taste losgelassen wird,
+   und die geschluckte Taste hat es ja nie gesehen. Deshalb schickt der Helfer einmal pro Win-Druck die unbelegte
+   Taste **VK 0xE8** hinterher (der Trick von AutoHotkey). Eigene, eingeschleuste Tasten (`LLKHF_INJECTED`) lässt
+   der Hook durch.
+4. **Schnell bleiben**: Windows wirft einen Hook raus, der nicht binnen Millisekunden antwortet
+   (`LowLevelHooksTimeout`). Der Hook stellt die Aktion deshalb nur in eine Warteschlange, ein eigener Thread führt
+   sie aus.
+5. **Fenster finden**: Gesucht wird das Fenster mit dem Titel `agent-tile` aus `electron.exe`; ein Explorer-Ordner
+   gleichen Namens zählt nicht. `main.js` hält den Titel fest, die Webview kann ihn nicht ändern.
+6. **Nach vorn holen**: Windows verweigert Hintergrundprozessen oft den Fokus. Wenn `SetForegroundWindow` scheitert,
+   hängt sich der Helfer kurz per `AttachThreadInput` an den Eingabe-Thread des Vordergrunds.
+7. **Starten statt holen**: Gibt es kein Fenster, startet der Helfer `electron.exe` losgelöst. Zweimal Win+A
+   startet trotzdem nur eine App: 15 s Sperre im Helfer, dazu die Single-Instance-Sperre der App.
+8. **Einmal laufen, beim Login starten**: Ein Mutex `Local\agent-tile-keys` verhindert einen zweiten Hook,
+   sonst liefe jede Taste doppelt (Win+A: auf und sofort wieder zu). Die Verknüpfung in `shell:startup` startet ihn
+   per `pythonw`, also ohne Konsolenfenster.
+
+**Grenzen**
+
+- **Win+L** sperrt immer, das kann kein Hook abfangen. Deshalb gibt es kein vim-`L` für „Fokus rechts“.
+- Der Helfer braucht Python. Ohne ihn läuft die App normal, nur ohne Win-Tasten.
+- **Startet die App nach Win+A nicht mehr**, hängt meist eine alte, fensterlose Instanz und hält die
+  Single-Instance-Sperre (siehe `docs/errors.md`). Dann `electron.exe` im Task-Manager beenden.
+
+**Prüfen**
+
+- Läuft er? Im Task-Manager `pythonw.exe` mit `agent-keys.pyw`, im `keys.log` steht „horcht (Win+A, …)“.
+- Beenden bzw. neu starten: `python keys\agent-keys.pyw --stop`, danach die Verknüpfung oder `agent-tile.cmd`.
+- Hinweis: Der Python-Manager startet `pythonw` über einen Starter. Zwei `pythonw.exe` (Starter + Interpreter)
+  sind deshalb normal und kein doppelter Hook.
+
 ## Terminals
 
 - **Kopieren**: Markieren mit der Maus kopiert sofort. **Doppelklick** markiert die ganze Zeile.

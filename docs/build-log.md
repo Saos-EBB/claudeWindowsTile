@@ -1,5 +1,10 @@
 # Build-Log
 
+## 2026-12-01 — docs(readme): Abschnitt „Win+A: warum ein eigener Tasten-Helfer“
+**Was:** Win+A war unter Windows das größte Hindernis (von Explorer belegt). Die README erklärt jetzt Problem, Lösung
+im Hook, Grenzen und wie man prüft, ob er läuft.
+**Nicht gebaut:** keine Code-Änderung, keine Option für eine andere Taste.
+
 ## 2026-11-22 — docs(readme): Screenshots in 1920×1080, 1440×900, 1280×800
 **Was:** Demo-Instanz (eigenes Home, Profil und Pipe) mit ausgedachten Sessions; Bilder per CDP mit emuliertem Viewport,
 die Webview extra aufgenommen und eingesetzt, weil Chromium Gast-Webviews im Seitenbild auslässt.
