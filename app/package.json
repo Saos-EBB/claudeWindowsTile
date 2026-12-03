@@ -9,7 +9,7 @@
   },
   "devDependencies": {
     "@electron/rebuild": "^4.2.1",
-    "electron": "^45.3.0"
+    "electron": "^45.4.1"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",
